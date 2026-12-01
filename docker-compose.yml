@@ -1,0 +1,33 @@
+services:
+  github-archiver:
+    build: .
+    # Once the GitHub workflow has pushed the image, replace "build: ." with:
+    # image: <dockerhub-user>/github-archiver:latest
+    container_name: github-archiver
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Europe/Amsterdam
+      # Leave empty to work without the GitHub API (public repos only).
+      # Set a token to use the API instead - needed for private repos.
+      # A fine-grained token with read-only "Contents" is enough.
+      GITHUB_TOKEN: ""
+    volumes:
+      - config:/config        # SQLite database - keep on LOCAL disk, not NFS
+      - archive:/data         # the ZIP archive - pick ONE of the options below
+
+volumes:
+  config:
+
+  # Option A: Docker mounts the NFS share itself
+  archive:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=192.168.1.10,rw,nfsvers=4.1,hard"
+      device: ":/export/github-archive"
+
+  # Option B: a local folder, or an NFS share already mounted on the host.
+  # Delete the "archive:" volume above and use this line under services.volumes instead:
+  #   - /mnt/nas/github-archive:/data
